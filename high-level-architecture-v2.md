@@ -94,6 +94,7 @@ data/
       parts/                          # original parts of the article
       particles/                      # parts enhanced by LLM
       metadata.json
+      headers.json                    # 3 headlines per part, as the pipeline wrote them
       panels.json                     # header and path to image from panel_images, keyed by part_no
       original_article.pdf            # for debugging purposes
 ```

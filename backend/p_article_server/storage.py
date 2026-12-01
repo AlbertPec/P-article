@@ -7,6 +7,7 @@ Layout:
         parts/part_<part_no>.md
         particles/part_<part_no>.md
         metadata.json
+        headers.json            written by the pipeline; the server doesn't read it yet
         panels.json
         original_article.pdf
 """

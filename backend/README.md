@@ -208,9 +208,10 @@ Export has no agent either. `pipeline/export.py` copies the finished article int
 | `parts/` | `parts/` |
 | `particles/` | `rewritten/` |
 | `metadata.json` | `metadata.json` |
+| `headers.json` | `headers.json`, the final headlines, unchanged |
 | `original_article.pdf` | the PDF that parse copied in |
 
-The server finds images by bare file name in `images/`, so links like `images/x.png` become `x.png` in `parts/` and `particles/`. Nothing else in the text changes. An earlier export of the same article is replaced. The check then reads the export back with the server's own code: the article must be listed, its metadata readable, and every particle's images found.
+The server finds images by bare file name in `images/`, so links like `images/x.png` become `x.png` in `parts/` and `particles/`. Nothing else in the text changes. An earlier export of the same article is replaced. The check then reads the export back with the server's own code: the article must be listed, its metadata readable, and every particle's images found. The server doesn't read `headers.json` yet, so the check only confirms the copy matches the article folder's. Export fails if the article folder has no `headers.json`.
 
 `panels.json` isn't written yet. It pairs each headline with a panel image, and no stage makes panel images yet, so the panels endpoint fails for exported articles.
 

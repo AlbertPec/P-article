@@ -6,6 +6,7 @@ data/articles/<article id>/ gets the layout from high-level-architecture-v2.md:
     parts/                 the parts as split cut them
     particles/             the rewritten parts
     metadata.json
+    headers.json           the final headlines, 3 per part, as the headlines stage wrote them
     original_article.pdf
 
 panels.json isn't written yet. It pairs each headline with a panel image, and no stage makes
@@ -34,6 +35,7 @@ data_dir = DEFAULT_DATA_DIR
 
 IMAGES = "images"
 PARTICLES = "particles"
+HEADERS = "headers.json"
 ORIGINAL_PDF = "original_article.pdf"
 
 IMAGE_LINK_PREFIX = re.compile(r"(!\[[^\]]*\]\()images/")
@@ -66,6 +68,11 @@ def export(article: Path) -> list[str]:
     """Writes data/articles/<article id>/. Returns lines to print."""
 
     pdf = original_pdf(article)
+    headers = article / HEADERS
+
+    if not headers.is_file():
+        raise StageError(f"{HEADERS} doesn't exist; run headlines first")
+
     target = destination(article)
     target.parent.mkdir(parents=True, exist_ok=True)
 
@@ -81,6 +88,7 @@ def export(article: Path) -> list[str]:
         copy_parts(article / rewrite.PARTS, work / rewrite.PARTS)
         copy_parts(article / rewrite.REWRITTEN, work / PARTICLES)
         shutil.copyfile(article / split.METADATA, work / split.METADATA)
+        shutil.copyfile(headers, work / HEADERS)
         shutil.copyfile(pdf, work / ORIGINAL_PDF)
 
         if target.exists():
@@ -115,3 +123,9 @@ def check(article: Path) -> None:
 
     if meta.particle_count != count:
         raise StageError(f"{target.name}/{split.METADATA} says {meta.particle_count} particles, but there are {count}")
+
+    # The server doesn't read headers.json yet, so the copy is compared with the one headlines checked.
+    exported = target / HEADERS
+
+    if not exported.is_file() or exported.read_bytes() != (article / HEADERS).read_bytes():
+        raise StageError(f"{target.name}/{HEADERS} is missing or differs from {article.name}/{HEADERS}")

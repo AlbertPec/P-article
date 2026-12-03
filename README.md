@@ -1,9 +1,7 @@
-<table>
-  <tr>
-    <td><img src="backend/admin/static/particle-icon.svg" alt="Logo aplikacji P-article" width="96"></td>
-    <td><h1>P-article</h1></td>
-  </tr>
-</table>
+<h1>
+  <img src="backend/admin/static/particle-icon.svg" alt="Logo P-article" width="48" align="absmiddle">
+  P-article
+</h1>
 
 P-article to aplikacja mobilna Android, która udostępnia artykuły naukowe w przystępnej formie inspirowanej mediami społecznościowymi. Backend parsuje pliki PDF, dzieli artykuły na części i przetwarza je przy użyciu agentów Claude Code. Wynik trafia do serwera REST, z którego aplikacja synchronizuje artykuły i zapisuje je lokalnie w SQLite/Room.
 
@@ -175,7 +173,6 @@ Aplikacja Android:
 ```
 
 Testy urządzenia wymagają podłączonego emulatora lub telefonu z Androidem.
-
 
 
 ## Autorzy

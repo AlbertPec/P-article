@@ -1,4 +1,5 @@
 .DS_Store
+.idea
 .idea/shelf
 /confluence/target
 /dependencies/repo
@@ -77,3 +78,7 @@ kotlin-ide/
 backend/.venv/
 backend/output/
 __pycache__/
+
+*/data/
+*/*.egg-info/*
+backend/uploads/

@@ -3,7 +3,7 @@
   P-article
 </h1>
 
-P-article to aplikacja mobilna Android, która udostępnia artykuły naukowe w przystępnej formie inspirowanej mediami społecznościowymi. Backend parsuje pliki PDF, dzieli artykuły na części i przetwarza je przy użyciu agentów Claude Code. Wynik trafia do serwera REST, z którego aplikacja synchronizuje artykuły i zapisuje je lokalnie w SQLite/Room.
+Aplikacja mobilna ułatwiająca zapoznawanie się z artykułami naukowymi w przystępnej i angażującej formie. Inspirując się formatem znanym z mediów społecznościowych, takich jak Facebook, oraz krótkimi artykułami popularnonaukowymi, przygotujemy aplikację, która z wykorzystaniem SI będzie przekształcać wybrane artykuły naukowe w krótkie, zrozumiałe i atrakcyjne formy. Treści będą prezentowane w formie serii kart, które użytkownik będzie mógł przeglądać w wygodny, intuicyjny sposób.
 
 ## Aktualny stan
 

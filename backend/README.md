@@ -63,7 +63,7 @@ adb reverse tcp:8005 tcp:8005
 
 ## Pipeline
 
-The pipeline parses a PDF with `pdf_to_md.py`, then runs a series of LLM stages on it, and ends with two Python-only stages, `metadata` and `export`. Each LLM stage runs in a fresh local Claude Code agent that only has its own skill and the article folder. It runs from the command line, and works in its own working folders in `output/`. Only the last stage, export, writes to the server's `data/`.
+The pipeline parses a PDF with `pdf_to_md.py`, then runs a series of LLM stages on it, and ends with three Python-only stages, `panels`, `metadata` and `export`. Each LLM stage runs in a fresh local Claude Code agent that only has its own skill and the article folder. It runs from the command line, and works in its own working folders in `output/`. Only the last stage, export, writes to the server's `data/`.
 
 It needs the `claude` CLI installed and logged in. If `claude` isn't on your `PATH`, set `CLAUDE_BIN` to its location.
 
@@ -97,11 +97,12 @@ Everything except the export goes in the article folder `output/<name>/`:
 | `rewritten/part_1.md` … | rewrite: a fresh agent per part, see "How rewrite runs" below. `parts/` is never changed. |
 | `rewrite-notes.md` | rewrite: the short memory passed from part to part |
 | `headers.json` | headlines: 3 short, catchy headlines per part, from one agent, in the same format as `test_data/test_article/headers.json`, with the article's UUID as `article_id` |
+| `panels.json` | panels: each headline paired with a panel image, see "How panels runs" below |
 | `logs/<stage>.json` | every call: the prompt, the command and Claude's JSON result. Rewrite also writes `rewrite-part_<n>.json` for each part. |
 
 Paths inside the Markdown files, including image links, are relative to the article folder. So `images/x.png` in `parts/part_3.md` means `output/<name>/images/x.png`.
 
-After each stage, the pipeline checks its output: numbering, empty files, broken image links and the shape of `headers.json`. If a stage fails, the pipeline stops and prints the command that reruns it.
+After each stage, the pipeline checks its output: numbering, empty files, broken image links and the shape of `headers.json` and `panels.json`. If a stage fails, the pipeline stops and prints the command that reruns it.
 
 ### How split runs
 
@@ -189,6 +190,16 @@ A part that fails gets one more fresh agent, which is told what failed and fixes
 
 To make another stage work part by part, set `per_part=True` and `check_part` on its `Stage`.
 
+### How panels runs
+
+Panels has no agent. `pipeline/panels.py` pairs each headline in `headers.json` with a panel image and writes `panels.json` in the format from `../high-level-architecture-v2.md`, keyed by part number.
+
+Panel images aren't made per article. They're a fixed pool in `panel_images/`, shared by all articles, and the stage only picks from it. The pick is random, but seeded with the article's id, so a rerun gives the same panels as long as the pool and headlines stay the same. An image repeats only after the whole pool was used.
+
+The pool now has 10 placeholders, each a single colour. To change it, add or replace PNG files in `panel_images/`. They must be 600x400, and shouldn't contain text, because the app puts the headline on the image. Then rerun an article with `--from panels` to pick again. `choose_images` is the place to change how an image is picked.
+
+The check confirms that `panels.json` has every headline of `headers.json`, in order, and that every image is in the pool.
+
 ### How metadata runs
 
 Metadata has no agent. `pipeline/metadata.py` completes `metadata.json` with the two fields the server needs to list the article (see `../high-level-architecture-v2.md`):
@@ -209,11 +220,12 @@ Export has no agent either. `pipeline/export.py` copies the finished article int
 | `particles/` | `rewritten/` |
 | `metadata.json` | `metadata.json` |
 | `headers.json` | `headers.json`, the final headlines, unchanged |
+| `panels.json` | `panels.json`, unchanged |
 | `original_article.pdf` | the PDF that parse copied in |
 
-The server finds images by bare file name in `images/`, so links like `images/x.png` become `x.png` in `parts/` and `particles/`. Nothing else in the text changes. An earlier export of the same article is replaced. The check then reads the export back with the server's own code: the article must be listed, its metadata readable, and every particle's images found. The server doesn't read `headers.json` yet, so the check only confirms the copy matches the article folder's. Export fails if the article folder has no `headers.json`.
+The server finds images by bare file name in `images/`, so links like `images/x.png` become `x.png` in `parts/` and `particles/`. Nothing else in the text changes. An earlier export of the same article is replaced. The check then reads the export back with the server's own code: the article must be listed, its metadata readable, and the images of every particle and panel found. The server doesn't read `headers.json` yet, so the check only confirms the copy matches the article folder's. Export fails if the article folder has no `headers.json` or `panels.json`, or if they don't match.
 
-`panels.json` isn't written yet. It pairs each headline with a panel image, and no stage makes panel images yet, so the panels endpoint fails for exported articles.
+Export also copies the pool of panel images to `data/panel_images/`. It adds new images and updates changed ones, but never deletes any, because articles exported earlier may still use them.
 
 ### Skills
 
@@ -223,7 +235,7 @@ The skills live in `article-skills/`, a Claude Code plugin named `article`, and 
 - **rewrite-part:** the real skill, described above.
 - **write-headlines:** one agent reads every rewritten part and writes 3 short, catchy, slightly clickbaity headlines for each, with different angles and no repeated patterns across the article. It's based on `test_data/initial_headers_prompt.txt`. The check rejects a headline over 70 characters (the skill aims for 60), a repeated headline, and any number that isn't in that part or the abstract.
 
-To change a skill, edit its `article-skills/skills/<name>/SKILL.md`. To add a stage, add a skill folder there and a `Stage(...)` to `STAGES`. A stage with `skill=None` runs no agent, only its Python, as metadata and export do. A stage can also run Python before and after its agent, with `prepare` and `finish`, as split and rewrite do.
+To change a skill, edit its `article-skills/skills/<name>/SKILL.md`. To add a stage, add a skill folder there and a `Stage(...)` to `STAGES`. A stage with `skill=None` runs no agent, only its Python, as panels, metadata and export do. A stage can also run Python before and after its agent, with `prepare` and `finish`, as split and rewrite do.
 
 Each agent runs with:
 

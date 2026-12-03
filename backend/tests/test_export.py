@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from pipeline import export
+from pipeline import export, panels
 from pipeline.errors import StageError
 
 ARTICLE_ID = "3f2b8c1e-7d4a-4e6b-9a1f-2c5d8e0b4a71"
@@ -26,7 +26,7 @@ def data_dir(tmp_path: Path, monkeypatch) -> Path:
 
 @pytest.fixture
 def article(tmp_path: Path) -> Path:
-    """An article folder as the pipeline leaves it after the metadata stage."""
+    """An article folder as the pipeline leaves it before export."""
 
     folder = tmp_path / "output" / "test-article"
 
@@ -53,6 +53,8 @@ def article(tmp_path: Path) -> Path:
     for part_no in (1, 2):
         (folder / "parts" / f"part_{part_no}.md").write_text(f"Part {part_no}\n")
         (folder / "rewritten" / f"part_{part_no}.md").write_text(f"Particle {part_no}\n\n![](images/x.png)\n")
+
+    panels.write(folder)
 
     return folder
 

@@ -17,7 +17,7 @@ Zaimplementowane są:
 - stany czytania, historia, tryb ciemny i konfigurowalny adres serwera,
 - ranking i układ paneli na feedzie oraz przechodzenie do kolejnej części.
 
-W tej wersji eksportuje się `headers.json`, ale generowanie i eksport `panels.json` oraz obrazów paneli nie są jeszcze zaimplementowane. W związku z tym endpoint paneli może nie zwracać danych dla wyeksportowanych artykułów. Funkcje rekomendacji i quizów są planowane, ale nie stanowią jeszcze docelowego przepływu aplikacji.
+Pipeline eksportuje `headers.json` i `panels.json`. Obrazy paneli pochodzą ze stałej puli w `backend/panel_images/`, w której na razie jest 10 jednokolorowych obrazów zastępczych. Artykuły wyeksportowane wcześniej trzeba przetworzyć ponownie od etapu `panels`. Funkcje rekomendacji i quizów są planowane, ale nie stanowią jeszcze docelowego przepływu aplikacji.
 
 ## Wymagane funkcjonalności
 
@@ -131,7 +131,8 @@ flowchart LR
     PARSE --> SPLIT[Split na części]
     SPLIT --> REWRITE[Przepisanie LLM]
     REWRITE --> HEADERS[Nagłówki]
-    HEADERS --> EXPORT[Eksport do backend/data]
+    HEADERS --> PANELS[Panele]
+    PANELS --> EXPORT[Eksport do backend/data]
     EXPORT --> API[Serwer FastAPI]
     API --> SYNC[Aplikacja Android]
     SYNC --> ROOM[Baza Room i cache obrazów]

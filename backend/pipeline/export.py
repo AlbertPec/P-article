@@ -7,10 +7,11 @@ data/articles/<article id>/ gets the layout from high-level-architecture-v2.md:
     particles/             the rewritten parts
     metadata.json
     headers.json           the final headlines, 3 per part, as the headlines stage wrote them
+    panels.json            each headline paired with a panel image, as the panels stage wrote it
     original_article.pdf
 
-panels.json isn't written yet. It pairs each headline with a panel image, and no stage makes
-panel images yet, so the server's panels endpoint doesn't work for exported articles.
+The pool of panel images, which all articles share, is copied to data/panel_images/. Images are only
+added or updated there, never deleted, because articles exported earlier may still use them.
 
 The server finds a particle's images by bare file name in images/, so image links `images/x.png`
 become `x.png` in parts/ and particles/. Nothing else in the text changes. An earlier export of
@@ -24,7 +25,7 @@ from pathlib import Path
 
 from p_article_server.storage import Storage, StorageError
 
-from . import metadata, rewrite, split
+from . import metadata, panels, rewrite, split
 from .errors import StageError
 from .parse import BACKEND_DIR
 from .parts import numbered_parts
@@ -35,7 +36,6 @@ data_dir = DEFAULT_DATA_DIR
 
 IMAGES = "images"
 PARTICLES = "particles"
-HEADERS = "headers.json"
 ORIGINAL_PDF = "original_article.pdf"
 
 IMAGE_LINK_PREFIX = re.compile(r"(!\[[^\]]*\]\()images/")
@@ -64,14 +64,20 @@ def original_pdf(article: Path) -> Path:
     return pdfs[0]
 
 
+def copy_panel_images() -> None:
+    target = data_dir / panels.PANEL_IMAGES
+    target.mkdir(parents=True, exist_ok=True)
+
+    for image in panels.pool():
+        shutil.copyfile(image, target / image.name)
+
+
 def export(article: Path) -> list[str]:
     """Writes data/articles/<article id>/. Returns lines to print."""
 
     pdf = original_pdf(article)
-    headers = article / HEADERS
-
-    if not headers.is_file():
-        raise StageError(f"{HEADERS} doesn't exist; run headlines first")
+    # Also fails when headers.json or panels.json is missing, or when they don't match each other.
+    panels.check(article)
 
     target = destination(article)
     target.parent.mkdir(parents=True, exist_ok=True)
@@ -88,8 +94,12 @@ def export(article: Path) -> list[str]:
         copy_parts(article / rewrite.PARTS, work / rewrite.PARTS)
         copy_parts(article / rewrite.REWRITTEN, work / PARTICLES)
         shutil.copyfile(article / split.METADATA, work / split.METADATA)
-        shutil.copyfile(headers, work / HEADERS)
+        shutil.copyfile(article / panels.HEADERS, work / panels.HEADERS)
+        shutil.copyfile(article / panels.PANELS, work / panels.PANELS)
         shutil.copyfile(pdf, work / ORIGINAL_PDF)
+
+        # Before the article is listed, so its panels never link to images that aren't there yet.
+        copy_panel_images()
 
         if target.exists():
             shutil.rmtree(target)
@@ -112,12 +122,17 @@ def check(article: Path) -> None:
         raise StageError(f"the server doesn't list {target}")
 
     count = len(numbered_parts(target / PARTICLES))
+    headlines = panels.headlines(article)
 
     try:
         meta = storage.read_metadata(article_id)
 
         for part_no in range(1, count + 1):
             storage.read_particle(article_id, part_no)
+
+            # Reading the panels reads their images too.
+            if [panel.header for panel in storage.read_panels(article_id, part_no)] != headlines[str(part_no)]:
+                raise StageError(f"{target.name}/{panels.PANELS} {part_no} doesn't have the headlines of {panels.HEADERS}")
     except StorageError as exc:
         raise StageError(f"the server can't read {target}: {exc}") from None
 
@@ -125,7 +140,7 @@ def check(article: Path) -> None:
         raise StageError(f"{target.name}/{split.METADATA} says {meta.particle_count} particles, but there are {count}")
 
     # The server doesn't read headers.json yet, so the copy is compared with the one headlines checked.
-    exported = target / HEADERS
+    exported = target / panels.HEADERS
 
-    if not exported.is_file() or exported.read_bytes() != (article / HEADERS).read_bytes():
-        raise StageError(f"{target.name}/{HEADERS} is missing or differs from {article.name}/{HEADERS}")
+    if not exported.is_file() or exported.read_bytes() != (article / panels.HEADERS).read_bytes():
+        raise StageError(f"{target.name}/{panels.HEADERS} is missing or differs from {article.name}/{panels.HEADERS}")

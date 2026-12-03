@@ -11,7 +11,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import export, metadata, rewrite, split
+from . import export, metadata, panels, rewrite, split
 from .errors import StageError
 from .parts import numbered_parts
 
@@ -255,6 +255,15 @@ STAGES = (
         check=check_headlines,
         model="sonnet",
         timeout=5 * 60,
+    ),
+    # No agent: Python pairs each headline with an image from the fixed pool in panel_images/.
+    Stage(
+        name="panels",
+        skill=None,
+        args="",
+        outputs=(panels.PANELS,),
+        check=panels.check,
+        finish=panels.write,
     ),
     # No agent: Python adds the article's id (a UUIDv4) and particle count to metadata.json.
     # It has no outputs to clear, because it completes the file that split wrote.
